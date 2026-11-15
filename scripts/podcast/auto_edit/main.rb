@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 # ポッドキャスト収録後編集の自動化スクリプト。
-# 発話者別wavをミックス → 無音カット → BGM合成 して mp3 を出力する。
+# 発話者別の音声ファイル(wav / m4a)をミックス → 無音カット → BGM合成 して mp3 を出力する。
 #
 # 使い方:
 #   ruby main.rb EPISODE_NO [options]
@@ -31,6 +31,9 @@ OUTPUT_DIR = File.join(SCRIPT_DIR, "output")
 
 # 6個以上はエラーにする（=5個まで許容）
 MAX_INPUT_FILES = 5
+
+# 入力として受け付ける拡張子（デコードは ffmpeg に任せるので、ffmpeg が読める形式なら追加できる）
+INPUT_EXTENSIONS = %w[wav m4a].freeze
 
 Options = Struct.new(
   :threshold, :silence, :pre_attack, :post_release,
@@ -303,8 +306,10 @@ def main
   recordings_dir = File.join(RECORDINGS_DIR, episode_no)
   abort_with("収録ディレクトリが見つかりません: #{recordings_dir}") unless Dir.exist?(recordings_dir)
 
-  input_files = Dir.glob(File.join(recordings_dir, "*.wav")).sort
-  abort_with("入力ファイルが見つかりません: #{recordings_dir}") if input_files.empty?
+  input_files = Dir.glob(File.join(recordings_dir, "*.{#{INPUT_EXTENSIONS.join(',')}}")).sort
+  if input_files.empty?
+    abort_with("入力ファイル(#{INPUT_EXTENSIONS.join(' / ')})が見つかりません: #{recordings_dir}")
+  end
   if input_files.size > MAX_INPUT_FILES
     abort_with("入力ファイルが多すぎます(#{input_files.size}個)。#{MAX_INPUT_FILES}個以下にしてください")
   end
