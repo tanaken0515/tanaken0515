@@ -269,7 +269,10 @@ def build_bgm_args(cut_path, bgm_path, cut_duration, options, output_path)
   filter = [
     talk_chain,
     bgm_chain,
-    "[talk][bgm]amix=inputs=2:duration=first:normalize=0[out]"
+    # ffmpeg 9 の libmp3lame は、尺の都合で末尾に半端なサンプル数のフレームができると
+    # "inadequate AVFrame plane padding" で失敗する。mp3の1フレーム(1152サンプル)単位に揃え、
+    # 最後のフレームは無音で埋めてから渡す。
+    "[talk][bgm]amix=inputs=2:duration=first:normalize=0,asetnsamples=n=1152:p=1[out]"
   ].join(";")
 
   [
