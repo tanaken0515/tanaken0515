@@ -115,6 +115,10 @@ end
 def run_ffmpeg!(args, step_name:)
   show_ffmpeg_command(args)
   _stdout, stderr, status = Open3.capture3("ffmpeg", *args)
+  # ffmpegの出力にはファイル名やメタデータ由来の非ASCII文字が含まれることがある。
+  # LANG未設定などで外部エンコーディングがUS-ASCIIになっていても文字列処理で落ちないよう、
+  # UTF-8として扱い、不正なバイト列は置き換える
+  stderr = stderr.force_encoding(Encoding::UTF_8).scrub
   unless status.success?
     warn "ffmpegが失敗しました(#{step_name})"
     warn stderr.lines.last(20).join
